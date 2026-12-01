@@ -716,5 +716,65 @@ footer{background:var(--g900);color:rgba(255,255,255,.7);padding-block:60px 26px
   });
 })();
 </script>
+<!-- ============================================================
+فيرالكس — إضافات الموقع: أزرار واتساب واتصال عائمة + تتبع الضغطات
+تتحط قبل </body> مباشرة في ملف index.html
+استبدلي الرقمين اللي بين الأقواس: 966572004832 و 966572004832
+(صيغة دولية من غير + أو مسافات، مثال واتساب: 9665XXXXXXXX)
+============================================================ -->
+
+<style>
+.vx-float{position:fixed;bottom:18px;z-index:9999;display:flex;flex-direction:column;gap:10px}
+.vx-float.ar{right:18px}.vx-float.en{left:18px}
+.vx-btn{display:flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;
+color:#fff;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25);
+font-family:inherit;transition:transform .15s ease}
+.vx-btn:hover{transform:translateY(-2px)}
+.vx-wa{background:#25D366}.vx-call{background:#1B3A5C}
+.vx-btn svg{width:20px;height:20px;flex:0 0 auto}
+@media (max-width:480px){.vx-btn span{display:none}.vx-btn{padding:14px;border-radius:50%}}
+</style>
+
+<div class="vx-float ar" id="vxFloat">
+  <!-- واتساب -->
+  <a class="vx-btn vx-wa" id="vxWa" target="_blank" rel="noopener"
+     href="https://wa.me/966572004832?text=%D9%85%D8%B1%D8%AD%D8%A8%D9%8B%D8%A7%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%A7%D8%B3%D8%AA%D8%B4%D8%A7%D8%B1%D8%A9%20%D9%85%D8%AC%D8%A7%D9%86%D9%8A%D8%A9%20%D8%B9%D9%86%20%D8%AA%D8%A3%D8%B3%D9%8A%D8%B3%20%D8%B4%D8%B1%D9%83%D8%A9%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B3%D8%B9%D9%88%D8%AF%D9%8A%D8%A9">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5s.8 1.9.8 2c.1.1.1.3 0 .5-.3.6-.6.8-.4 1.1.6 1.1 1.3 2 2.3 2.7.3.2.5.1.7-.1l.9-1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.4 0 .1 0 .7-.2 1.2z"/></svg>
+    <span>واتساب</span>
+  </a>
+  <!-- اتصال -->
+  <a class="vx-btn vx-call" id="vxCall" href="tel:+966572004832">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
+    <span>اتصل الآن</span>
+  </a>
+</div>
+
+<script>
+(function(){
+  // اتجاه الأزرار حسب لغة الصفحة الحالية (الموقع بيبدّل AR/EN)
+  function syncDir(){
+    var en = document.documentElement.lang === 'en' ||
+             (document.body && document.body.classList.contains('en'));
+    var box = document.getElementById('vxFloat');
+    if(box){ box.className = 'vx-float ' + (en ? 'en' : 'ar'); }
+    var wa = document.querySelector('#vxWa span');
+    var call = document.querySelector('#vxCall span');
+    if(wa) wa.textContent = en ? 'WhatsApp' : 'واتساب';
+    if(call) call.textContent = en ? 'Call now' : 'اتصل الآن';
+  }
+  syncDir();
+  setInterval(syncDir, 1500);
+
+  // تتبع الضغطات في البيكسل: حدث Contact مع نوع القناة
+  function track(type){
+    if(window.fbq){ fbq('track', 'Contact', {contact_type: type}); }
+  }
+  var waBtn = document.getElementById('vxWa');
+  var callBtn = document.getElementById('vxCall');
+  if(waBtn) waBtn.addEventListener('click', function(){ track('whatsapp'); });
+  if(callBtn) callBtn.addEventListener('click', function(){ track('call'); });
+})();
+</script>
+
 </body>
 </html>
