@@ -224,6 +224,12 @@ section.block{padding-block:clamp(64px,9vw,110px)}
   border:1.5px solid var(--line);border-radius:14px;background:var(--sand);color:var(--ink);transition:.25s}
 .field input:focus,.field select:focus,.field textarea:focus{outline:0;border-color:var(--g500);background:#fff;box-shadow:0 0 0 4px rgba(30,154,84,.12)}
 .field textarea{resize:vertical;min-height:96px}
+.phone-row{display:flex;gap:10px}
+.phone-row select{width:46%;flex:none}
+.phone-row input{flex:1;min-width:0}
+.field-err{display:none;color:#c0392b;font-size:.85rem;margin-top:6px}
+.field-err.show{display:block}
+.field input.invalid{border-color:#c0392b;background:#fdf3f2}
 .form-card .btn{width:100%}
 .form-note{font-size:.84rem;color:var(--ink-soft);text-align:center;margin-top:14px}
 .form-success{display:none;text-align:center;padding:30px 10px}
@@ -521,7 +527,23 @@ footer{background:var(--g900);color:rgba(255,255,255,.7);padding-block:60px 26px
     <div class="form-card reveal-x">
       <form id="consultForm">
         <div class="field"><label data-ar="الاسم الكامل" data-en="Full name" for="nm">الاسم الكامل</label><input id="nm" name="name" type="text" data-ph-ar="اكتب اسمك" data-ph-en="Your name" placeholder="اكتب اسمك" required></div>
-        <div class="field"><label data-ar="رقم الجوال" data-en="Mobile number" for="ph">رقم الجوال</label><input id="ph" name="phone" type="tel" data-ph-ar="05xxxxxxxx" data-ph-en="05xxxxxxxx" placeholder="05xxxxxxxx" required></div>
+        <div class="field"><label data-ar="رقم الجوال" data-en="Mobile number" for="ph">رقم الجوال</label>
+          <div class="phone-row">
+            <select id="cc" name="country_code" aria-label="Country code">
+              <option value="966" data-ar="السعودية +966" data-en="Saudi Arabia +966" selected>السعودية +966</option>
+              <option value="20" data-ar="مصر +20" data-en="Egypt +20">مصر +20</option>
+              <option value="971" data-ar="الإمارات +971" data-en="UAE +971">الإمارات +971</option>
+              <option value="965" data-ar="الكويت +965" data-en="Kuwait +965">الكويت +965</option>
+              <option value="974" data-ar="قطر +974" data-en="Qatar +974">قطر +974</option>
+              <option value="973" data-ar="البحرين +973" data-en="Bahrain +973">البحرين +973</option>
+              <option value="968" data-ar="عُمان +968" data-en="Oman +968">عُمان +968</option>
+              <option value="962" data-ar="الأردن +962" data-en="Jordan +962">الأردن +962</option>
+              <option value="other" data-ar="دولة أخرى" data-en="Other country">دولة أخرى</option>
+            </select>
+            <input id="ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="5xxxxxxxx" required>
+          </div>
+          <p class="field-err" id="phErr" data-ar="من فضلك أدخل رقم جوال صحيحًا، وتأكد من اختيار الدولة الصحيحة." data-en="Please enter a valid mobile number and make sure the right country is selected.">من فضلك أدخل رقم جوال صحيحًا، وتأكد من اختيار الدولة الصحيحة.</p>
+        </div>
         <div class="field"><label data-ar="البريد الإلكتروني" data-en="Email" for="em">البريد الإلكتروني</label><input id="em" name="email" type="email" data-ph-ar="you@email.com" data-ph-en="you@email.com" placeholder="you@email.com"></div>
         <div class="field"><label data-ar="الخدمة المطلوبة" data-en="Service needed" for="sv">الخدمة المطلوبة</label>
           <select id="sv" name="service">
@@ -702,8 +724,64 @@ footer{background:var(--g900);color:rgba(255,255,255,.7);padding-block:60px 26px
     set('tk_landing', window.location.href);
   })();
 
+  /* === التحقق من رقم الجوال حسب الدولة — لا إرسال ولا حدث Lead إلا برقم صحيح ===
+     === Per-country phone validation: no submit / no Lead event unless the number is valid === */
+  var ccSel = document.getElementById('cc'), phIn = document.getElementById('ph'), phErr = document.getElementById('phErr');
+  var PH_RULES = {
+    '966': {lens:[9], ok:function(n){return n.charAt(0)==='5';}, ph:'5xxxxxxxx'},
+    '20':  {lens:[10], ok:function(n){return n.charAt(0)==='1';}, ph:'01xxxxxxxxx'},
+    '971': {lens:[9], ok:function(n){return n.charAt(0)==='5';}, ph:'5xxxxxxxx'},
+    '965': {lens:[8], ok:function(n){return '569'.indexOf(n.charAt(0))>-1;}, ph:'xxxxxxxx'},
+    '974': {lens:[8], ok:function(n){return '3567'.indexOf(n.charAt(0))>-1;}, ph:'xxxxxxxx'},
+    '973': {lens:[8], ok:function(n){return n.charAt(0)==='3';}, ph:'3xxxxxxx'},
+    '968': {lens:[8], ok:function(n){return '79'.indexOf(n.charAt(0))>-1;}, ph:'xxxxxxxx'},
+    '962': {lens:[9], ok:function(n){return n.charAt(0)==='7';}, ph:'7xxxxxxxx'}
+  };
+  var PH_CODES = ['966','971','965','974','973','968','962','20'];
+  function phDigits(s){
+    return (s||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);})
+                  .replace(/[\s\-().]/g,'');
+  }
+  function phParse(){
+    var nat = phDigits(phIn.value), code = ccSel.value, i, c;
+    if(nat.charAt(0)==='+') nat = nat.slice(1);
+    if(nat.indexOf('00')===0) nat = nat.slice(2);
+    for(i=0;i<PH_CODES.length;i++){
+      c = PH_CODES[i];
+      if(nat.indexOf(c)===0 && nat.length - c.length >= 7){ code = c; nat = nat.slice(c.length); if(ccSel.value!==c) ccSel.value = c; break; }
+    }
+    if(code==='other'){
+      if(nat.length>=8 && nat.length<=15) return {full:'+'+nat};
+      return null;
+    }
+    var rule = PH_RULES[code]; if(!rule) return null;
+    if(nat.charAt(0)==='0') nat = nat.slice(1);
+    if(rule.lens.indexOf(nat.length)===-1 || !rule.ok(nat)) return null;
+    return {full:'+'+code+nat};
+  }
+  function phSyncPlaceholder(){
+    if(!ccSel || !phIn) return;
+    if(ccSel.value==='other'){ phIn.setAttribute('placeholder','+______________'); return; }
+    var r = PH_RULES[ccSel.value]; if(r) phIn.setAttribute('placeholder', r.ph);
+  }
+  if(ccSel && phIn){
+    ccSel.addEventListener('change', phSyncPlaceholder);
+    phIn.addEventListener('input', function(){ phIn.classList.remove('invalid'); if(phErr) phErr.classList.remove('show'); });
+    phSyncPlaceholder();
+  }
+
   form.addEventListener('submit', function(e){
     e.preventDefault();
+    if(ccSel && phIn){
+      var parsed = phParse();
+      if(!parsed){
+        phIn.classList.add('invalid');
+        if(phErr) phErr.classList.add('show');
+        phIn.focus();
+        return;
+      }
+      phIn.value = parsed.full;
+    }
     var btn = form.querySelector('button[type="submit"]');
     if(btn){ btn.disabled = true; }
     fetch('https://script.google.com/macros/s/AKfycbxiGjaSMp_q34_WdQx7rRkJIIIxs9nj3OeTeGQTZHj1a1vjs4Py_aK9JWstuVg84epX/exec',{
